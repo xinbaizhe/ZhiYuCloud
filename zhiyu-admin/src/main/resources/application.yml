@@ -1,0 +1,192 @@
+# ==================== Spring Boot 基础配置 ====================
+spring:
+  application:
+    name: zhiyu-admin
+
+  profiles:
+    active: dev
+
+  # SQL 自动初始化（已禁用，改用 DataInitializer Java初始化器）
+  sql:
+    init:
+      mode: never
+      schema-locations: classpath:schema.sql
+      data-locations: classpath:data.sql
+      continue-on-error: true
+      encoding: UTF-8
+      separator: ;
+
+  # Jackson配置
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+    serialization:
+      write-dates-as-timestamps: false
+
+  # 文件上传
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+
+# ==================== Server 配置 ====================
+server:
+  port: 8080
+  compression:
+    enabled: true
+    mime-types: text/html,text/xml,text/plain,text/css,application/javascript,application/json
+  # 安全响应头
+  http2:
+    enabled: false  # 生产环境建议开启
+
+# ==================== Actuator 配置 ====================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized  # 只对授权用户显示详情
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# ==================== MyBatis-Plus 配置 ====================
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.zhiyu.entity
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+# ==================== XXL-Job 配置 ====================
+xxl:
+  job:
+    admin:
+      addresses: http://localhost:8088/xxl-job-admin
+    executor:
+      appname: zhiyu-admin
+      port: 9999
+      log-path: /tmp/xxl-job/jobhandler
+      log-retention-days: 30
+    accessToken: ${XXL_JOB_ACCESS_TOKEN:}  # 必须设置安全的accessToken
+
+# ==================== LLM 配置 ====================
+llm:
+  enabled: true
+  default-provider: wenxin
+  max-input-length: 4000  # 最大输入长度
+  providers:
+    wenxin:
+      enabled: true
+      api-key: ${WENXIN_API_KEY:}
+      secret-key: ${WENXIN_SECRET_KEY:}
+      model: ernie-4.0-8k
+      temperature: 0.3
+      top-p: 0.8
+      max-tokens: 2048
+    qwen:
+      enabled: false
+      api-key: ${QWEN_API_KEY:}
+      model: qwen-turbo
+      temperature: 0.3
+      top-p: 0.8
+      max-tokens: 2048
+    gpt:
+      enabled: false
+      api-key: ${GPT_API_KEY:}
+      model: gpt-4o
+      base-url: https://api.openai.com/v1
+      temperature: 0.3
+      max-tokens: 2048
+
+# ==================== 爬虫配置 ====================
+crawler:
+  api:
+    base-url: http://localhost:8081
+    push-endpoint: /api/crawler/push
+    status-endpoint: /api/crawler/status
+  heartbeat:
+    interval: 30000
+    timeout: 120000
+  retry:
+    max-attempts: 3
+    backoff-multiplier: 2
+    initial-interval: 1000
+
+# ==================== 告警配置 ====================
+alert:
+  enabled: true
+  channels:
+    email:
+      enabled: false
+      host: smtp.example.com
+      port: 587
+      username: ${EMAIL_USERNAME:}
+      password: ${EMAIL_PASSWORD:}
+      from: ${EMAIL_FROM:}
+      to:
+        - admin@example.com
+    dingtalk:
+      enabled: false
+      webhook-url: ${DINGTALK_WEBHOOK:}
+      secret: ${DINGTALK_SECRET:}
+    wechat:
+      enabled: false
+      webhook-url: ${WECHAT_WEBHOOK:}
+
+# ==================== 缓存配置 ====================
+cache:
+  type: caffeine
+  caffeine:
+    spec: maximumSize=1000,expireAfterWrite=300s
+
+# ==================== 线程池配置 ====================
+async:
+  core-pool-size: 8
+  max-pool-size: 16
+  queue-capacity: 1000
+  thread-name-prefix: zhiyu-async-
+
+# ==================== JWT 配置 ====================
+jwt:
+  # 【安全警告】生产环境必须通过环境变量设置安全的密钥，最小32字符
+  secret: "zhiyu-cloud-secret"
+  expiration: 86400000  # 24小时
+  issuer: zhiyu-cloud
+  token:
+    blacklist-prefix: "token:blacklist:"
+
+# ==================== 安全配置 ====================
+security:
+  # 登录安全配置
+  login:
+    max-fail-count: 5           # 最大连续失败次数
+    lock-duration: 900           # 锁定时长(秒)，15分钟
+    fail-count-expire: 3600     # 失败计数过期时间(秒)
+
+  # 限流配置
+  rate-limit:
+    enabled: true
+    login:
+      max-requests: 10          # 登录接口每分钟最大请求数
+      window-seconds: 60
+    api:
+      max-requests: 100          # 普通API每分钟最大请求数
+      window-seconds: 60
+
+  # CORS配置
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+    allowed-methods: GET,POST,PUT,DELETE,OPTIONS
+    allowed-headers: "*"
+    allow-credentials: true
+    max-age: 3600

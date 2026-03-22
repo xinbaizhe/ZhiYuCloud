@@ -1,0 +1,308 @@
+version: '3.8'
+
+services:
+  # ==================== Java后端服务 ====================
+  zhiyu-admin:
+    build:
+      context: ../zhiyu-admin
+      dockerfile: Dockerfile
+    container_name: zhiyu-admin
+    ports:
+      - "8080:8080"
+      - "9999:9999"  # XXL-Job executor port
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - TZ=Asia/Shanghai
+      - JAVA_OPTS=-Xms512m -Xmx1024m -XX:+UseG1GC
+    volumes:
+      - ../zhiyu-admin/logs:/tmp/zhiyu-admin/logs
+      - /etc/localtime:/etc/localtime:ro
+    depends_on:
+      - elasticsearch
+      - redis
+      - mysql
+    networks:
+      - zhiyu-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ==================== Python爬虫服务 ====================
+  news-spider:
+    build:
+      context: ../scrapers
+      dockerfile: Dockerfile
+    container_name: zhiyu-news-spider
+    environment:
+      - SPIDER_NAME=news_spider
+      - REDIS_URL=redis://redis:6379/0
+      - JAVA_API_BASE_URL=http://zhiyu-admin:8080
+      - SPIDER_THREADS=8
+      - TZ=Asia/Shanghai
+    volumes:
+      - ../scrapers/logs:/tmp/scraper/logs
+    depends_on:
+      - redis
+    networks:
+      - zhiyu-network
+    restart: unless-stopped
+    command: scrapy crawl news_spider
+
+  weibo-spider:
+    build:
+      context: ../scrapers
+      dockerfile: Dockerfile
+    container_name: zhiyu-weibo-spider
+    environment:
+      - SPIDER_NAME=weibo_spider
+      - REDIS_URL=redis://redis:6379/0
+      - JAVA_API_BASE_URL=http://zhiyu-admin:8080
+      - SPIDER_THREADS=4
+      - TZ=Asia/Shanghai
+    volumes:
+      - ../scrapers/logs:/tmp/scraper/logs
+    depends_on:
+      - redis
+    networks:
+      - zhiyu-network
+    restart: unless-stopped
+    command: scrapy crawl weibo_spider
+
+  zhihu-spider:
+    build:
+      context: ../scrapers
+      dockerfile: Dockerfile
+    container_name: zhiyu-zhihu-spider
+    environment:
+      - SPIDER_NAME=zhihu_spider
+      - REDIS_URL=redis://redis:6379/0
+      - JAVA_API_BASE_URL=http://zhiyu-admin:8080
+      - SPIDER_THREADS=4
+      - TZ=Asia/Shanghai
+    volumes:
+      - ../scrapers/logs:/tmp/scraper/logs
+    depends_on:
+      - redis
+    networks:
+      - zhiyu-network
+    restart: unless-stopped
+    command: scrapy crawl zhihu_spider
+
+  tieba-spider:
+    build:
+      context: ../scrapers
+      dockerfile: Dockerfile
+    container_name: zhiyu-tieba-spider
+    environment:
+      - SPIDER_NAME=tieba_spider
+      - REDIS_URL=redis://redis:6379/0
+      - JAVA_API_BASE_URL=http://zhiyu-admin:8080
+      - SPIDER_THREADS=4
+      - TZ=Asia/Shanghai
+    volumes:
+      - ../scrapers/logs:/tmp/scraper/logs
+    depends_on:
+      - redis
+    networks:
+      - zhiyu-network
+    restart: unless-stopped
+    command: scrapy crawl tieba_spider
+
+  # ==================== 数据存储服务 ====================
+  elasticsearch:
+    image: elasticsearch:8.11.0
+    container_name: zhiyu-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+      - TZ=Asia/Shanghai
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    networks:
+      - zhiyu-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  mongodb:
+    image: mongo:6.0
+    container_name: zhiyu-mongodb
+    environment:
+      - MONGO_INITDB_DATABASE=zhiyu_cloud
+      - TZ=Asia/Shanghai
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb-data:/data/db
+      - ../config/mongodb/mongod.conf:/etc/mongod.conf
+    networks:
+      - zhiyu-network
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.0
+    container_name: zhiyu-mysql
+    environment:
+      - MYSQL_ROOT_PASSWORD=root123
+      - MYSQL_DATABASE=zhiyu_cloud
+      - TZ=Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ../config/mysql/my.cnf:/etc/mysql/conf.d/my.cnf
+      - ../config/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    networks:
+      - zhiyu-network
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: zhiyu-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+      - ../config/redis/redis.conf:/usr/local/etc/redis/redis.conf
+    command: redis-server /usr/local/etc/redis/redis.conf
+    networks:
+      - zhiyu-network
+    restart: unless-stopped
+
+  # ==================== 配置中心 ====================
+  nacos:
+    image: nacos/nacos-server:v2.2.0
+    container_name: zhiyu-nacos
+    environment:
+      - MODE=standalone
+      - SPRING_DATASOURCE_PLATFORM=mysql
+      - MYSQL_SERVICE_HOST=mysql
+      - MYSQL_SERVICE_PORT=3306
+      - MYSQL_SERVICE_USER=root
+      - MYSQL_SERVICE_PASSWORD=root123
+      - MYSQL_SERVICE_DB_NAME=nacos
+      - TZ=Asia/Shanghai
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+    volumes:
+      - nacos-data:/home/nacos/data
+    depends_on:
+      - mysql
+    networks:
+      - zhiyu-network
+    restart: unless-stopped
+
+  # ==================== 前端服务 ====================
+  nginx:
+    image: nginx:alpine
+    container_name: zhiyu-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ../frontend/dist:/usr/share/nginx/html
+      - ../config/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ../config/nginx/conf.d:/etc/nginx/conf.d:ro
+      - nginx-logs:/var/log/nginx
+    depends_on:
+      - zhiyu-admin
+    networks:
+      - zhiyu-network
+    restart: unless-stopped
+
+  # ==================== 监控服务 ====================
+  prometheus:
+    image: prom/prometheus:v2.45.0
+    container_name: zhiyu-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ../config/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+      - '--web.enable-lifecycle'
+    networks:
+      - zhiyu-network
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:10.0.0
+    container_name: zhiyu-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - TZ=Asia/Shanghai
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ../config/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    networks:
+      - zhiyu-network
+    restart: unless-stopped
+
+  # ==================== 日志服务 ====================
+  logstash:
+    image: logstash:8.11.0
+    container_name: zhiyu-logstash
+    volumes:
+      - ../config/logstash/pipeline:/usr/share/logstash/pipeline:ro
+      - logstash-logs:/var/log/logstash
+    ports:
+      - "5044:5044"
+    environment:
+      - TZ=Asia/Shanghai
+    depends_on:
+      - elasticsearch
+    networks:
+      - zhiyu-network
+    restart: unless-stopped
+
+  kibana:
+    image: kibana:8.11.0
+    container_name: zhiyu-kibana
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - TZ=Asia/Shanghai
+    ports:
+      - "5601:5601"
+    depends_on:
+      - elasticsearch
+    networks:
+      - zhiyu-network
+    restart: unless-stopped
+
+# ==================== 网络和存储 ====================
+networks:
+  zhiyu-network:
+    driver: bridge
+
+volumes:
+  elasticsearch-data:
+  mongodb-data:
+  mysql-data:
+  redis-data:
+  nacos-data:
+  prometheus-data:
+  grafana-data:
+  nginx-logs:
+  logstash-logs:
