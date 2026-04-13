@@ -11,6 +11,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDateTime;
@@ -48,6 +49,7 @@ public class AlertServiceImpl implements AlertService {
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     @Override
+    @Transactional
     public void sendAlert(SentimentData sentimentData) {
         log.info("发送舆情告警: id={}, title={}, risk={}",
                 sentimentData.getId(), sentimentData.getTitle(), sentimentData.getRiskLevel());

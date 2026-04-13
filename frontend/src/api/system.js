@@ -56,4 +56,14 @@ export const createMenu = (data) => instance.post('/api/admin/menus', data)
 export const updateMenu = (id, data) => instance.put(`/api/admin/menus/${id}`, data)
 export const deleteMenu = (id) => instance.delete(`/api/admin/menus/${id}`)
 
+// ============ 系统配置 ============
+export const getAllConfigs = () => instance.get('/api/config/all')
+export const getConfigsByType = (type) => instance.get(`/api/config/type/${type}`)
+export const getConfigValue = (key) => instance.get(`/api/config/${key}`)
+export const getConfigsByPrefix = (prefix) => instance.get(`/api/config/prefix/${prefix}`)
+export const updateConfig = (key, value) => instance.put('/api/config', { configKey: key, configValue: value })
+export const batchUpdateConfigs = (configs) => instance.put('/api/config/batch', { configs })
+export const getConfigHistory = (key, limit) => instance.get(`/api/config/history/${key}`, { params: { limit } })
+export const refreshCache = () => instance.post('/api/config/refresh')
+
 export default instance

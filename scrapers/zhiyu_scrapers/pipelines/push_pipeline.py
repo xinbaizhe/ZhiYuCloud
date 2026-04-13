@@ -93,10 +93,18 @@ class PushPipeline:
         """
         处理数据项
         """
+        # Skip None items
+        if item is None:
+            return item
+
         adapter = ItemAdapter(item)
 
         # 转换为字典
         data_item = self._convert_to_push_format(adapter)
+
+        # Skip if conversion failed
+        if data_item is None:
+            return item
 
         # 加入缓冲区
         self._buffer.append(data_item)
@@ -111,24 +119,28 @@ class PushPipeline:
         """
         转换为推送格式
         """
-        # 处理关键词
-        keywords = adapter.get("keywords", [])
-        if isinstance(keywords, str):
-            keywords = [k.strip() for k in keywords.split(",")]
+        try:
+            # 处理关键词
+            keywords = adapter.get("keywords", [])
+            if isinstance(keywords, str):
+                keywords = [k.strip() for k in keywords.split(",")]
 
-        # 构建数据项
-        return {
-            "id": adapter.get("id", ""),
-            "title": adapter.get("title", ""),
-            "summary": adapter.get("summary", ""),
-            "url": adapter.get("url", ""),
-            "sourceSite": adapter.get("source_site", ""),
-            "publishTime": adapter.get("publish_time", ""),
-            "author": adapter.get("author", ""),
-            "keywords": keywords,
-            "rawHtml": adapter.get("raw_html", ""),
-            "cleanContent": adapter.get("clean_content", adapter.get("content", "")),
-        }
+            # 构建数据项
+            return {
+                "id": adapter.get("id", ""),
+                "title": adapter.get("title", ""),
+                "summary": adapter.get("summary", ""),
+                "url": adapter.get("url", ""),
+                "sourceSite": adapter.get("source_site", ""),
+                "publishTime": adapter.get("publish_time", ""),
+                "author": adapter.get("author", ""),
+                "keywords": keywords,
+                "rawHtml": adapter.get("raw_html", ""),
+                "cleanContent": adapter.get("clean_content", adapter.get("content", "")),
+            }
+        except Exception as e:
+            logger.error(f"Convert to push format failed: item={dict(adapter)}, error={e}", exc_info=True)
+            return None
 
     def _should_push(self) -> bool:
         """
@@ -151,9 +163,18 @@ class PushPipeline:
         if not self._buffer:
             return
 
+        # Get source from first buffer item or use default
+        source = "NEWS"
+        if self._buffer:
+            first_item = self._buffer[0]
+            if isinstance(first_item, dict):
+                source = first_item.get("source", "NEWS")
+            elif hasattr(first_item, 'get'):
+                source = first_item.get("source", "NEWS")
+
         # 构建推送数据
         push_data = {
-            "source": adapter.get("source", "NEWS") if hasattr(adapter, 'get') else "NEWS",
+            "source": source,
             "spiderName": spider.name,
             "batchId": self._batch_id,
             "data": self._buffer,

@@ -57,8 +57,8 @@ public class JwtUtils {
 
         // 确保密钥长度足够
         if (secret.length() < MIN_SECRET_LENGTH) {
-            log.error("JWT密钥长度不足{}位，已自动扩充", MIN_SECRET_LENGTH);
-            secret = String.format("%-32s", secret).replace(' ', 'X');
+            log.error("JWT密钥长度不足{}位，使用安全的随机密钥替代", MIN_SECRET_LENGTH);
+            secret = generateSecureDefaultSecret();
         }
 
         this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));

@@ -21,30 +21,46 @@ frontend/
 ├── public/                 # 静态资源
 ├── src/
 │   ├── api/              # API 接口封装
+│   │   ├── alert.js      # 告警相关 API
 │   │   ├── auth.js       # 认证相关 API
-│   │   └── system.js     # 系统管理 API (用户/角色/菜单)
+│   │   ├── crawler.js    # 爬虫管理 API
+│   │   ├── permission.js  # 权限相关 API
+│   │   ├── report.js     # 报告相关 API
+│   │   ├── sentiment.js  # 舆情相关 API
+│   │   └── system.js     # 系统管理 API
 │   ├── assets/           # 资源文件
-│   ├── router/           # 路由配置
-│   │   └── index.js      # 路由定义
-│   ├── stores/           # Pinia 状态管理
-│   │   └── auth.js       # 认证状态
-│   ├── styles/           # 全局样式
-│   │   └── global.css    # 全局 CSS 变量和 Element Plus 主题覆盖
-│   ├── views/            # 页面组件
-│   │   ├── Login.vue     # 登录页
-│   │   ├── Layout.vue    # 主布局 (侧边栏+顶部栏)
-│   │   ├── dashboard/     # 控制台页面
-│   │   │   └── index.vue  # 监控大屏 (支持全屏)
-│   │   ├── admin/        # 系统管理页面
-│   │   │   ├── user/     # 用户管理
-│   │   │   ├── role/     # 角色管理
-│   │   │   └── menu/     # 菜单管理
-│   │   └── sentiment/    # 舆情分析页面
-│   ├── App.vue           # 根组件
-│   └── main.js           # 应用入口
-├── index.html             # HTML 入口
-├── vite.config.js         # Vite 配置
-└── package.json          # 依赖配置
+│   ├── components/       # 公共组件
+│   │   ├── charts/       # 图表组件
+│   │   │   └── ChartCard.vue
+│   │   └── common/       # 通用组件
+│   │       ├── EmptyState.vue
+│   │       ├── PageLoader.vue
+│   │       └── SkeletonLoader.vue
+│   ├── composables/      # 组合式函数
+│   ├── directives/       # 自定义指令
+│   ├── router/          # 路由配置
+│   │   └── index.js
+│   ├── stores/          # Pinia 状态管理
+│   ├── styles/          # 全局样式
+│   │   └── global.css
+│   ├── views/           # 页面组件
+│   │   ├── Login.vue    # 登录页
+│   │   ├── Layout.vue   # 主布局
+│   │   ├── dashboard/   # 控制台页面
+│   │   ├── admin/       # 系统管理
+│   │   │   ├── user/    # 用户管理
+│   │   │   ├── role/    # 角色管理
+│   │   │   └── menu/    # 菜单管理
+│   │   ├── alert/       # 告警管理
+│   │   ├── crawler/     # 爬虫管理
+│   │   ├── sentiment/   # 舆情分析
+│   │   ├── report/      # 报告管理
+│   │   └── settings/    # 系统设置
+│   ├── App.vue          # 根组件
+│   └── main.js          # 应用入口
+├── index.html            # HTML 入口
+├── vite.config.js        # Vite 配置
+└── package.json         # 依赖配置
 ```
 
 ## 核心功能
@@ -63,51 +79,8 @@ frontend/
 ### 3. 界面特性
 - **深色/浅色主题切换**：一键切换，localStorage 持久化
 - **侧边栏折叠**：可收缩的导航菜单
-- **控制台全屏**：ECharts 图表自适应 resize
+- **控制台图表**：ECharts 图表自适应 resize
 - **深色主题样式**：统一适配 Element Plus 所有组件
-
-## 页面说明
-
-### 登录页 (Login.vue)
-- 渐变背景 + 动态光晕效果
-- 用户名/密码输入，表单校验
-- 登录错误消息显示
-- 响应式设计
-
-### 主布局 (Layout.vue)
-- 左侧导航栏：Logo、菜单、用户卡片
-- 顶部栏：页面标题、时钟、在线状态、主题切换
-- 内容区：路由视图，过渡动画
-- 全屏模式：隐藏侧边栏和顶部栏
-
-### 控制台 (dashboard/index.vue)
-- 统计卡片：采集量、正面占比、风险事件、活跃数据源
-- 情感分布图表 (饼图)
-- 舆情趋势图表 (折线图)
-- 热点话题列表
-- 最新告警列表
-- 全屏按钮：页面右上角
-
-### 系统管理
-
-#### 用户管理 (admin/user/index.vue)
-- 用户列表表格
-- 新增/编辑用户对话框
-- 重置密码对话框
-- 分配角色对话框
-- 删除用户 (保护 admin 用户)
-
-#### 角色管理 (admin/role/index.vue)
-- 角色列表表格
-- 新增/编辑角色对话框
-- 分配权限对话框 (树形控件)
-- 删除角色保护
-
-#### 菜单管理 (admin/menu/index.vue)
-- 菜单树形表格
-- 新增/编辑菜单对话框
-- 上级菜单选择 (支持下拉和树形)
-- 排序、图标、路由配置
 
 ## 开发命令
 
@@ -158,6 +131,26 @@ VITE_API_BASE_URL=http://localhost:8080
 | PUT | `/api/admin/menus/{id}` | 更新菜单 |
 | DELETE | `/api/admin/menus/{id}` | 删除菜单 |
 
+### 舆情接口
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/sentiment/search` | 搜索舆情 |
+| GET | `/api/sentiment/stats` | 舆情统计 |
+| GET | `/api/sentiment/by-source` | 按来源统计 |
+
+### 爬虫接口
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| POST | `/api/crawler/start/{spiderName}` | 启动爬虫 |
+| POST | `/api/crawler/stop/{spiderName}` | 停止爬虫 |
+| GET | `/api/crawler/status/{spiderName}` | 爬虫状态 |
+
+### 告警接口
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/alert/records` | 告警记录列表 |
+| PUT | `/api/alert/records/{id}/read` | 标记已读 |
+
 ## 主题配置
 
 ### CSS 变量
@@ -175,15 +168,6 @@ VITE_API_BASE_URL=http://localhost:8080
 --color-surface: rgba(255, 255, 255, 0.9);
 --color-primary: #0d9488;
 --color-text: #1e293b;
-```
-
-### 主题切换
-```javascript
-function toggleTheme() {
-  isDark.value = !isDark.value
-  document.documentElement.setAttribute('data-theme', isDark.value ? 'dark' : 'light')
-  localStorage.setItem('theme', isDark.value ? 'dark' : 'light')
-}
 ```
 
 ## License

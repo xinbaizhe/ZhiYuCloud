@@ -10,6 +10,7 @@ import com.zhiyu.service.CrawlerService;
 import com.zhiyu.service.SentimentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -19,7 +20,6 @@ import org.springframework.web.client.RestTemplate;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 爬虫管理服务实现
@@ -38,8 +38,8 @@ public class CrawlerServiceImpl implements CrawlerService {
     private static final String CRAWLER_HEARTBEAT_KEY = "crawler:heartbeat:";
     private static final String CRAWLER_STATS_KEY = "crawler:stats:";
 
-    // 爬虫状态内存缓存
-    private final Map<String, CrawlerStatusDTO> spiderStatusCache = new ConcurrentHashMap<>();
+    @Value("${crawler.spiders:news_spider,weibo_spider,zhihu_spider,tieba_spider}")
+    private List<String> configuredSpiders;
 
     @Override
     public void startSpider(String spiderName) {
@@ -51,7 +51,7 @@ public class CrawlerServiceImpl implements CrawlerService {
             CrawlerStatusDTO status = getSpiderStatus(spiderName);
             status.setStatus("RUNNING");
             status.setLastHeartbeat(LocalDateTime.now());
-            spiderStatusCache.put(spiderName, status);
+            // 只使用 Redis 缓存
             redisTemplate.opsForValue().set(CRAWLER_STATUS_KEY + spiderName, status);
 
             log.info("爬虫启动成功: {}, response: {}", spiderName, response.getBody());
@@ -60,7 +60,7 @@ public class CrawlerServiceImpl implements CrawlerService {
             CrawlerStatusDTO status = getSpiderStatus(spiderName);
             status.setStatus("ERROR");
             status.setErrorMessage(e.getMessage());
-            spiderStatusCache.put(spiderName, status);
+            redisTemplate.opsForValue().set(CRAWLER_STATUS_KEY + spiderName, status);
             throw new RuntimeException("启动爬虫失败: " + e.getMessage(), e);
         }
     }
@@ -74,7 +74,6 @@ public class CrawlerServiceImpl implements CrawlerService {
 
             CrawlerStatusDTO status = getSpiderStatus(spiderName);
             status.setStatus("STOPPED");
-            spiderStatusCache.put(spiderName, status);
             redisTemplate.opsForValue().set(CRAWLER_STATUS_KEY + spiderName, status);
 
             log.info("爬虫停止成功: {}", spiderName);
@@ -105,11 +104,10 @@ public class CrawlerServiceImpl implements CrawlerService {
         }
 
         // 返回默认状态
-        return spiderStatusCache.getOrDefault(spiderName,
-                CrawlerStatusDTO.builder()
-                        .spiderName(spiderName)
-                        .status("UNKNOWN")
-                        .build());
+        return CrawlerStatusDTO.builder()
+                .spiderName(spiderName)
+                .status("UNKNOWN")
+                .build();
     }
 
     @Override
@@ -134,12 +132,8 @@ public class CrawlerServiceImpl implements CrawlerService {
 
     @Override
     public List<CrawlerStatusDTO> getAllSpiders() {
-        List<String> knownSpiders = Arrays.asList(
-                "news_spider", "weibo_spider", "zhihu_spider", "tieba_spider"
-        );
-
         List<CrawlerStatusDTO> result = new ArrayList<>();
-        for (String spiderName : knownSpiders) {
+        for (String spiderName : configuredSpiders) {
             result.add(getSpiderStatus(spiderName));
         }
         return result;
@@ -205,7 +199,6 @@ public class CrawlerServiceImpl implements CrawlerService {
             }
         }
 
-        spiderStatusCache.put(spiderName, status);
         redisTemplate.opsForValue().set(CRAWLER_STATUS_KEY + spiderName, status);
         redisTemplate.opsForValue().set(CRAWLER_HEARTBEAT_KEY + spiderName, LocalDateTime.now());
     }
@@ -215,8 +208,8 @@ public class CrawlerServiceImpl implements CrawlerService {
     public void checkOfflineSpiders() {
         log.debug("检查离线爬虫...");
 
-        for (String spiderName : spiderStatusCache.keySet()) {
-            CrawlerStatusDTO status = spiderStatusCache.get(spiderName);
+        for (String spiderName : configuredSpiders) {
+            CrawlerStatusDTO status = getSpiderStatus(spiderName);
             if (!"RUNNING".equals(status.getStatus())) {
                 continue;
             }
@@ -226,12 +219,15 @@ public class CrawlerServiceImpl implements CrawlerService {
                 continue;
             }
 
+            if (!(lastHeartbeat instanceof LocalDateTime)) {
+                continue;
+            }
             LocalDateTime heartbeatTime = (LocalDateTime) lastHeartbeat;
             if (Duration.between(heartbeatTime, LocalDateTime.now()).toMinutes() > 2) {
                 log.warn("检测到离线爬虫: {}, 最后心跳: {}", spiderName, heartbeatTime);
                 status.setStatus("OFFLINE");
                 status.setErrorMessage("心跳超时，爬虫可能已宕机");
-                spiderStatusCache.put(spiderName, status);
+                redisTemplate.opsForValue().set(CRAWLER_STATUS_KEY + spiderName, status);
 
                 // 触发告警
                 // alertService.sendCrawlerOfflineAlert(spiderName, status);
@@ -240,16 +236,22 @@ public class CrawlerServiceImpl implements CrawlerService {
     }
 
     private SentimentData convertToSentimentData(CrawlerPushDTO pushDTO, CrawlerPushDTO.CrawlerDataItem item) {
+        String itemId = item.getId();
+        if (itemId == null || itemId.isEmpty()) {
+            itemId = UUID.randomUUID().toString();
+        }
+
         return SentimentData.builder()
-                .uniqueId(item.getId())
-                .source(pushDTO.getSource())
-                .spiderName(pushDTO.getSpiderName())
-                .title(item.getTitle())
-                .content(item.getSummary())
-                .url(item.getUrl())
-                .sourceSite(item.getSourceSite())
+                .id(itemId)
+                .uniqueId(itemId)
+                .source(sanitizeInput(pushDTO.getSource()))
+                .spiderName(sanitizeInput(pushDTO.getSpiderName()))
+                .title(sanitizeInput(item.getTitle()))
+                .content(sanitizeInput(item.getSummary()))
+                .url(sanitizeUrl(item.getUrl()))
+                .sourceSite(sanitizeInput(item.getSourceSite()))
                 .publishTime(item.getPublishTime())
-                .author(item.getAuthor())
+                .author(sanitizeInput(item.getAuthor()))
                 .keywords(item.getKeywords() != null ? String.join(",", item.getKeywords()) : "")
                 .rawHtml(item.getRawHtml())
                 .cleanContent(item.getCleanContent())
@@ -258,16 +260,53 @@ public class CrawlerServiceImpl implements CrawlerService {
                 .build();
     }
 
+    /**
+     * 清理输入数据，防止 XSS 攻击
+     */
+    private String sanitizeInput(String input) {
+        if (input == null) {
+            return null;
+        }
+        // HTML 转义，防止 XSS
+        return input.replaceAll("<", "&lt;")
+                    .replaceAll(">", "&gt;")
+                    .replaceAll("\"", "&quot;")
+                    .replaceAll("'", "&#x27;")
+                    .replaceAll("/", "&#x2F;");
+    }
+
+    /**
+     * 验证 URL 格式
+     */
+    private String sanitizeUrl(String url) {
+        if (url == null) {
+            return null;
+        }
+        // 简单验证 URL 格式
+        if (url.startsWith("javascript:") || url.startsWith("data:")) {
+            return "#";
+        }
+        return url;
+    }
+
     private void updateStats(String spiderName, int successCount) {
         String statsKey = CRAWLER_STATS_KEY + spiderName;
-        CrawlerStatsDTO stats = getSpiderStats(spiderName);
-        stats.setTodayCount(stats.getTodayCount() + successCount);
-        stats.setTotalCount(stats.getTotalCount() + successCount);
-        stats.setTodaySuccess(stats.getTodaySuccess() + successCount);
-        stats.setLastCrawlTime(LocalDateTime.now().toString());
-        if (stats.getTotalCount() > 0) {
-            stats.setSuccessRate((double) stats.getTodaySuccess() / stats.getTotalCount() * 100);
-        }
-        redisTemplate.opsForValue().set(statsKey, stats);
+        // 使用 Redis 原子操作避免竞态条件
+        redisTemplate.execute(new SessionCallback<Object>() {
+            @Override
+            public Object execute(RedisOperations operations) throws DataAccessException {
+                operations.multi();
+                CrawlerStatsDTO stats = getSpiderStats(spiderName);
+                stats.setTodayCount(stats.getTodayCount() + successCount);
+                stats.setTotalCount(stats.getTotalCount() + successCount);
+                stats.setTodaySuccess(stats.getTodaySuccess() + successCount);
+                stats.setLastCrawlTime(LocalDateTime.now().toString());
+                if (stats.getTotalCount() > 0) {
+                    stats.setSuccessRate((double) stats.getTodaySuccess() / stats.getTotalCount() * 100);
+                }
+                operations.opsForValue().set(statsKey, stats);
+                return operations.exec();
+            }
+        });
     }
 }

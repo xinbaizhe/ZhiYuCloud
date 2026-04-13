@@ -1,5 +1,6 @@
 package com.zhiyu.controller;
 
+import com.zhiyu.common.annotation.OperLog;
 import com.zhiyu.common.result.Result;
 import com.zhiyu.common.dto.LoginDTO;
 import com.zhiyu.common.dto.RegisterDTO;
@@ -27,6 +28,7 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/login")
+    @OperLog(value = "用户登录", module = "认证管理", logParams = true, logBody = false)
     @Operation(summary = "用户登录", description = "用户名密码登录，返回JWT Token")
     public Result<AuthService.LoginResult> login(@Valid @RequestBody LoginDTO loginDTO) {
         log.info("用户登录: {}", loginDTO.getUsername());
@@ -35,6 +37,7 @@ public class AuthController {
     }
 
     @PostMapping("/register")
+    @OperLog(value = "用户注册", module = "认证管理", logBody = true)
     @Operation(summary = "用户注册", description = "新用户注册")
     public Result<String> register(@Valid @RequestBody RegisterDTO registerDTO) {
         log.info("用户注册: {}", registerDTO.getUsername());
@@ -43,6 +46,7 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
+    @OperLog(value = "用户登出", module = "认证管理")
     @Operation(summary = "用户登出", description = "退出登录，使Token失效")
     public Result<String> logout(HttpServletRequest request) {
         String token = extractToken(request);
@@ -52,6 +56,7 @@ public class AuthController {
     }
 
     @GetMapping("/userinfo")
+    @OperLog(value = "获取用户信息", module = "认证管理")
     @Operation(summary = "获取当前用户信息", description = "获取登录用户的信息和权限")
     public Result<UserInfoDTO> getUserInfo(Authentication authentication) {
         UserInfoDTO userInfo = authService.getUserInfo(authentication.getName());

@@ -37,24 +37,49 @@ public class CrawlerTask {
     private String status;
 
     /**
-     * 最后心跳时间
-     */
-    private LocalDateTime lastHeartbeat;
-
-    /**
      * 实例IP
      */
     private String instanceIp;
 
     /**
-     * 今日采集量
+     * 最后心跳时间
+     */
+    private LocalDateTime lastHeartbeat;
+
+    /**
+     * 今日采集数量
      */
     private Long todayCount;
 
     /**
-     * 总采集量
+     * 总采集数量
      */
     private Long totalCount;
+
+    /**
+     * 今日成功数
+     */
+    private Long todaySuccess;
+
+    /**
+     * 今日失败数
+     */
+    private Long todayFailed;
+
+    /**
+     * 成功率
+     */
+    private java.math.BigDecimal successRate;
+
+    /**
+     * 平均速度(条/分钟)
+     */
+    private java.math.BigDecimal avgSpeed;
+
+    /**
+     * 队列剩余
+     */
+    private Long queueRemaining;
 
     /**
      * 错误信息

@@ -25,4 +25,9 @@ public interface SysUserRoleMapper extends BaseMapper<SysUserRole> {
      */
     @Select("DELETE FROM sys_user_role WHERE user_id = #{userId}")
     void deleteByUserId(@Param("userId") Long userId);
+
+    /**
+     * 批量插入用户角色关联
+     */
+    int insertBatch(@Param("userRoles") List<SysUserRole> userRoles);
 }

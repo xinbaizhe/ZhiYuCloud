@@ -5,9 +5,11 @@ import 'element-plus/dist/index.css'
 import router from './router'
 import App from './App.vue'
 import './styles/global.css'
+import { setupPermissionDirective } from './directives/permission'
 
 const app = createApp(App)
 app.use(createPinia())
 app.use(router)
 app.use(ElementPlus)
+setupPermissionDirective(app)
 app.mount('#app')

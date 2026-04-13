@@ -1,6 +1,7 @@
 package com.zhiyu.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.zhiyu.common.dto.UserDTO;
 import com.zhiyu.common.exception.BusinessException;
 import com.zhiyu.entity.config.SysRole;
@@ -12,7 +13,9 @@ import com.zhiyu.mapper.SysUserRoleMapper;
 import com.zhiyu.service.UserManagementService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +33,10 @@ public class UserManagementServiceImpl implements UserManagementService {
     private final SysUserRoleMapper sysUserRoleMapper;
     private final SysRoleMapper sysRoleMapper;
     private final PasswordEncoder passwordEncoder;
+    private final JdbcTemplate jdbcTemplate;
+
+    @Value("${security.login.default-password:Admin@123456}")
+    private String defaultPassword;
 
     @Override
     public List<SysUser> getUserList() {
@@ -71,7 +78,7 @@ public class UserManagementServiceImpl implements UserManagementService {
 
         SysUser user = SysUser.builder()
                 .username(userDTO.getUsername())
-                .password(passwordEncoder.encode("123456")) // 默认密码
+                .password(passwordEncoder.encode(defaultPassword))
                 .nickname(userDTO.getNickname())
                 .email(userDTO.getEmail())
                 .phone(userDTO.getPhone())
@@ -91,24 +98,34 @@ public class UserManagementServiceImpl implements UserManagementService {
     @Override
     @Transactional
     public void updateUser(UserDTO userDTO) {
-        SysUser user = sysUserMapper.selectById(userDTO.getId());
-        if (user == null) {
-            throw new BusinessException("用户不存在");
+        // 使用 LambdaUpdateWrapper 直接构建更新，避免先查询再修改实体
+        LambdaUpdateWrapper<SysUser> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(SysUser::getId, userDTO.getId());
+
+        if (userDTO.getNickname() != null) {
+            updateWrapper.set(SysUser::getNickname, userDTO.getNickname());
+        }
+        if (userDTO.getEmail() != null) {
+            updateWrapper.set(SysUser::getEmail, userDTO.getEmail());
+        }
+        if (userDTO.getPhone() != null) {
+            updateWrapper.set(SysUser::getPhone, userDTO.getPhone());
+        }
+        if (userDTO.getStatus() != null) {
+            updateWrapper.set(SysUser::getStatus, userDTO.getStatus());
         }
 
-        user.setNickname(userDTO.getNickname());
-        user.setEmail(userDTO.getEmail());
-        user.setPhone(userDTO.getPhone());
-        user.setStatus(userDTO.getStatus());
-
-        sysUserMapper.updateById(user);
+        int rows = sysUserMapper.update(null, updateWrapper);
+        if (rows == 0) {
+            throw new BusinessException("用户不存在");
+        }
 
         // 更新角色关联
         if (userDTO.getRoleIds() != null) {
             assignRoles(userDTO.getId(), userDTO.getRoleIds());
         }
 
-        log.info("【安全审计】更新用户: {}, ID: {}", user.getUsername(), user.getId());
+        log.info("【安全审计】更新用户: ID={}", userDTO.getId());
     }
 
     @Override
@@ -151,17 +168,23 @@ public class UserManagementServiceImpl implements UserManagementService {
         // 删除旧的角色关联
         sysUserRoleMapper.deleteByUserId(userId);
 
-        // 添加新的角色关联
+        if (roleIds == null || roleIds.isEmpty()) {
+            return;
+        }
+
+        // 验证所有角色存在
         for (Long roleId : roleIds) {
             SysRole role = sysRoleMapper.selectById(roleId);
             if (role == null) {
                 throw new BusinessException("角色不存在: " + roleId);
             }
-            SysUserRole userRole = SysUserRole.builder()
-                    .userId(userId)
-                    .roleId(roleId)
-                    .build();
-            sysUserRoleMapper.insert(userRole);
         }
+
+        // 批量插入用户角色关联
+        String sql = "INSERT INTO sys_user_role (user_id, role_id) VALUES (?, ?)";
+        List<Object[]> batchArgs = roleIds.stream()
+                .map(roleId -> new Object[]{userId, roleId})
+                .toList();
+        jdbcTemplate.batchUpdate(sql, batchArgs);
     }
 }

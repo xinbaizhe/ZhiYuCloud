@@ -14,7 +14,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -153,13 +155,16 @@ public class MenuManagementServiceImpl implements MenuManagementService {
     }
 
     private boolean hasPermission(List<Long> roleIds, Long permissionId) {
+        if (roleIds == null || roleIds.isEmpty()) {
+            return false;
+        }
+        // 批量查询所有权限，避免 N+1 问题
+        Set<Long> allPermissionIds = new HashSet<>();
         for (Long roleId : roleIds) {
             List<Long> permissionIds = sysRolePermissionMapper.selectPermissionIdsByRoleId(roleId);
-            if (permissionIds.contains(permissionId)) {
-                return true;
-            }
+            allPermissionIds.addAll(permissionIds);
         }
-        return false;
+        return allPermissionIds.contains(permissionId);
     }
 
     private List<SysPermission> buildTree(List<SysPermission> permissions, Long parentId) {

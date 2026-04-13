@@ -13,6 +13,7 @@ import com.zhiyu.mapper.SysUserMapper;
 import com.zhiyu.mapper.SysUserRoleMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -37,6 +38,9 @@ public class DataInitializer implements ApplicationRunner {
     private final SysUserRoleMapper sysUserRoleMapper;
     private final SysRolePermissionMapper sysRolePermissionMapper;
     private final PasswordEncoder passwordEncoder;
+
+    @Value("${security.login.default-password}")
+    private String defaultAdminPassword;
 
     @Override
     @Transactional
@@ -102,7 +106,11 @@ public class DataInitializer implements ApplicationRunner {
         sysPermissionMapper.insert(crawler);
         permissionIdMap.put("crawler", crawler.getId());
 
-        SysPermission system = SysPermission.builder().permissionCode("system").permissionName("系统管理").parentId(0L).permissionType("menu").path("/system").component("system/index").icon("Setting").sortOrder(5).status(1).build();
+        SysPermission alert = SysPermission.builder().permissionCode("alert").permissionName("告警管理").parentId(0L).permissionType("menu").path("/alert").component("alert/index").icon("Bell").sortOrder(4).status(1).build();
+        sysPermissionMapper.insert(alert);
+        permissionIdMap.put("alert", alert.getId());
+
+        SysPermission system = SysPermission.builder().permissionCode("system").permissionName("系统管理").parentId(0L).permissionType("menu").path("/system").component("system/index").icon("Setting").sortOrder(6).status(1).build();
         sysPermissionMapper.insert(system);
         permissionIdMap.put("system", system.getId());
 
@@ -169,7 +177,7 @@ public class DataInitializer implements ApplicationRunner {
 
         SysUser admin = SysUser.builder()
                 .username("admin")
-                .password(passwordEncoder.encode("Admin@123"))
+                .password(passwordEncoder.encode(defaultAdminPassword))
                 .nickname("系统管理员")
                 .email("admin@zhiyucloud.com")
                 .status(1)

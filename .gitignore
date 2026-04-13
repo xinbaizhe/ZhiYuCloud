@@ -102,6 +102,11 @@ pip-delete-this-directory.txt
 # Scrapy
 .scrapy/
 *.scrapy
+scrapers/venv/
+scrapers/__pycache__/
+scrapers/zhiyu_scrapers/__pycache__/
+scrapers/zhiyu_scrapers/spiders/__pycache__/
+scrapers/zhiyu_scrapers/pipelines/__pycache__/
 
 # Elasticsearch
 data/

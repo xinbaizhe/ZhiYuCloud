@@ -103,18 +103,26 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     /**
-     * 检查限流
+     * 检查限流 - 使用Lua脚本确保原子性
      */
     private boolean checkRateLimit(String key, int maxRequests, int windowSeconds) {
         try {
-            Long currentCount = redisTemplate.opsForValue().increment(key);
+            // 使用Redis Lua脚本保证increment和expire的原子性
+            String luaScript =
+                "local current = redis.call('INCR', KEYS[1]) " +
+                "if current == 1 then " +
+                "    redis.call('EXPIRE', KEYS[1], ARGV[1]) " +
+                "end " +
+                "return current";
+
+            Long currentCount = redisTemplate.execute(
+                new org.springframework.data.redis.core.script.DefaultRedisScript<>(luaScript, Long.class),
+                java.util.Collections.singletonList(key),
+                String.valueOf(windowSeconds)
+            );
 
             if (currentCount == null) {
                 return true;
-            }
-
-            if (currentCount == 1) {
-                redisTemplate.expire(key, windowSeconds, TimeUnit.SECONDS);
             }
 
             return currentCount <= maxRequests;

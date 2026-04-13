@@ -19,13 +19,32 @@ const routes = [
         component: () => import('../views/dashboard/index.vue')
       },
       {
+        path: 'dashboard',
+        redirect: '/'
+      },
+      {
         path: 'crawler',
         name: 'Crawler',
         component: () => import('../views/crawler/index.vue')
       },
       {
+        path: 'crawler/config',
+        name: 'CrawlerConfig',
+        component: () => import('../views/crawler/index.vue')
+      },
+      {
         path: 'sentiment',
         name: 'Sentiment',
+        component: () => import('../views/sentiment/index.vue')
+      },
+      {
+        path: 'sentiment/list',
+        name: 'SentimentList',
+        component: () => import('../views/sentiment/index.vue')
+      },
+      {
+        path: 'sentiment/detail',
+        name: 'SentimentDetail',
         component: () => import('../views/sentiment/index.vue')
       },
       {
@@ -41,6 +60,11 @@ const routes = [
       {
         path: 'settings',
         name: 'Settings',
+        component: () => import('../views/settings/index.vue')
+      },
+      {
+        path: 'system/config',
+        name: 'SystemConfig',
         component: () => import('../views/settings/index.vue')
       },
       // 系统管理
@@ -63,6 +87,11 @@ const routes = [
             path: 'menu',
             name: 'MenuManagement',
             component: () => import('../views/admin/menu/index.vue')
+          },
+          {
+            path: 'log',
+            name: 'LogManagement',
+            component: () => import('../views/admin/log/index.vue')
           }
         ]
       }

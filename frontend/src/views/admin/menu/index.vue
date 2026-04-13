@@ -1,74 +1,151 @@
 <template>
   <div class="menu-management">
-    <div class="page-header">
-      <h2>菜单管理</h2>
-      <el-button type="primary" @click="handleCreate">新增菜单</el-button>
+    <!-- Page Header -->
+    <div class="page-header apple-card">
+      <div class="header-content">
+        <div class="header-left">
+          <h2>菜单管理</h2>
+          <p class="header-subtitle">配置系统菜单和权限</p>
+        </div>
+        <el-button type="primary" class="create-btn" @click="handleCreate">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          新增菜单
+        </el-button>
+      </div>
     </div>
 
-    <el-table :data="menuList" v-loading="loading" stripe row-key="id" default-expand-all>
-      <el-table-column prop="permissionName" label="菜单名称" />
-      <el-table-column prop="permissionCode" label="权限代码" />
-      <el-table-column prop="path" label="路由路径" />
-      <el-table-column prop="component" label="组件路径" />
-      <el-table-column prop="icon" label="图标" width="120">
-        <template #default="{ row }">
-          <span v-if="row.icon">{{ row.icon }}</span>
-          <span v-else>-</span>
-        </template>
-      </el-table-column>
-      <el-table-column prop="sortOrder" label="排序" width="80" />
-      <el-table-column prop="status" label="状态" width="100">
-        <template #default="{ row }">
-          <el-tag :type="row.status === 1 ? 'success' : 'danger'">
-            {{ row.status === 1 ? '启用' : '禁用' }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" width="200" fixed="right">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
-          <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <!-- Menu Tree Table -->
+    <div class="table-container apple-card">
+      <el-table
+        :data="menuList"
+        v-loading="loading"
+        stripe
+        row-key="id"
+        default-expand-all
+        class="menu-table"
+      >
+        <el-table-column prop="permissionName" label="菜单名称" min-width="180">
+          <template #default="{ row }">
+            <div class="menu-name-cell">
+              <span class="menu-name">{{ row.permissionName }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column prop="permissionCode" label="权限代码" min-width="160">
+          <template #default="{ row }">
+            <span class="code-badge">{{ row.permissionCode || '-' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="path" label="路由路径" min-width="160">
+          <template #default="{ row }">
+            <span class="path-text">{{ row.path || '-' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="component" label="组件路径" min-width="180">
+          <template #default="{ row }">
+            <span class="component-text">{{ row.component || '-' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="icon" label="图标" width="100">
+          <template #default="{ row }">
+            <span class="icon-text">{{ row.icon || '-' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="sortOrder" label="排序" width="80" align="center">
+          <template #default="{ row }">
+            <span class="sort-order">{{ row.sortOrder || 0 }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="status" label="状态" width="100" align="center">
+          <template #default="{ row }">
+            <span class="status-badge" :class="row.status === 1 ? 'active' : 'inactive'">
+              <span class="status-dot"></span>
+              {{ row.status === 1 ? '启用' : '禁用' }}
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="180" fixed="right">
+          <template #default="{ row }">
+            <div class="action-buttons">
+              <el-button link type="primary" size="small" class="action-btn" @click="handleEdit(row)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+                编辑
+              </el-button>
+              <el-button link type="danger" size="small" class="action-btn" @click="handleDelete(row)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                </svg>
+                删除
+              </el-button>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
 
-    <!-- 菜单表单对话框 -->
-    <el-dialog v-model="menuDialogVisible" :title="menuForm.id ? '编辑菜单' : '新增菜单'" width="600px">
-      <el-form ref="menuFormRef" :model="menuForm" :rules="menuRules" label-width="100px">
+    <!-- Menu Form Dialog -->
+    <el-dialog v-model="menuDialogVisible" :title="menuForm.id ? '编辑菜单' : '新增菜单'" width="550px" class="apple-dialog">
+      <el-form ref="menuFormRef" :model="menuForm" :rules="menuRules" label-position="top" class="menu-form">
         <el-form-item label="菜单名称" prop="permissionName">
-          <el-input v-model="menuForm.permissionName" placeholder="请输入菜单名称" />
+          <el-input v-model="menuForm.permissionName" placeholder="请输入菜单名称" class="apple-input" />
         </el-form-item>
         <el-form-item label="权限代码" prop="permissionCode">
-          <el-input v-model="menuForm.permissionCode" placeholder="如: system:user:list" />
+          <el-input v-model="menuForm.permissionCode" placeholder="如: system:user:list" class="apple-input" />
         </el-form-item>
         <el-form-item label="上级菜单" prop="parentId">
-          <el-select v-model="menuForm.parentId" placeholder="请选择上级菜单" clearable>
+          <el-select v-model="menuForm.parentId" placeholder="请选择上级菜单" clearable class="apple-select">
             <el-option label="顶级菜单" :value="0" />
             <el-option v-for="menu in flatMenuList" :key="menu.id" :label="menu.permissionName" :value="menu.id" />
           </el-select>
         </el-form-item>
+        <el-form-item label="权限类型" prop="permissionType">
+          <el-radio-group v-model="menuForm.permissionType" class="type-radio">
+            <el-radio label="menu">
+              <span class="radio-label">菜单</span>
+            </el-radio>
+            <el-radio label="button">
+              <span class="radio-label">按钮</span>
+            </el-radio>
+          </el-radio-group>
+        </el-form-item>
         <el-form-item label="路由路径" prop="path">
-          <el-input v-model="menuForm.path" placeholder="如: /system/user" />
+          <el-input v-model="menuForm.path" placeholder="如: /system/user" class="apple-input" />
         </el-form-item>
         <el-form-item label="组件路径" prop="component">
-          <el-input v-model="menuForm.component" placeholder="如: system/user/index" />
+          <el-input v-model="menuForm.component" placeholder="如: system/user/index" class="apple-input" />
         </el-form-item>
         <el-form-item label="图标" prop="icon">
-          <el-input v-model="menuForm.icon" placeholder="请输入图标名称" />
+          <el-input v-model="menuForm.icon" placeholder="请输入图标名称" class="apple-input" />
         </el-form-item>
         <el-form-item label="排序" prop="sortOrder">
-          <el-input-number v-model="menuForm.sortOrder" :min="0" :max="999" />
+          <el-input-number v-model="menuForm.sortOrder" :min="0" :max="999" class="apple-number" />
         </el-form-item>
         <el-form-item label="状态" prop="status">
-          <el-radio-group v-model="menuForm.status">
-            <el-radio :label="1">启用</el-radio>
-            <el-radio :label="0">禁用</el-radio>
+          <el-radio-group v-model="menuForm.status" class="status-radio">
+            <el-radio :label="1">
+              <span class="radio-label active">启用</span>
+            </el-radio>
+            <el-radio :label="0">
+              <span class="radio-label inactive">禁用</span>
+            </el-radio>
           </el-radio-group>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="menuDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmitMenu">确定</el-button>
+        <el-button @click="menuDialogVisible = false" class="cancel-btn">取消</el-button>
+        <el-button type="primary" @click="handleSubmitMenu" class="submit-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          确定
+        </el-button>
       </template>
     </el-dialog>
   </div>
@@ -152,11 +229,11 @@ async function handleEdit(row) {
   menuForm.permissionName = row.permissionName
   menuForm.permissionCode = row.permissionCode
   menuForm.parentId = row.parentId
-  menuForm.permissionType = row.permissionType
+  menuForm.permissionType = row.permissionType || 'menu'
   menuForm.path = row.path
   menuForm.component = row.component
   menuForm.icon = row.icon
-  menuForm.sortOrder = row.sortOrder
+  menuForm.sortOrder = row.sortOrder || 0
   menuForm.status = row.status
   menuDialogVisible.value = true
 }
@@ -202,240 +279,198 @@ onMounted(() => {
 
 <style scoped>
 .menu-management {
-  padding: 20px;
-  animation: fadeIn 0.5s ease;
+  padding: var(--spacing-lg);
+  animation: fadeIn var(--duration-normal) var(--ease-out);
+  min-height: calc(100vh - 64px);
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(15px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Page Header */
 .page-header {
+  padding: var(--spacing-xl) var(--spacing-lg);
+  margin-bottom: var(--spacing-lg);
+}
+
+.header-content {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-  padding: 20px 24px;
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 12px;
+  align-items: flex-start;
 }
 
-.page-header h2 {
+.header-left h2 {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  margin: 0 0 var(--spacing-xs) 0;
+}
+
+.header-subtitle {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #f1f5f9;
 }
 
-/* Table dark theme */
-:deep(.el-table) {
-  background: rgba(15, 23, 42, 0.4) !important;
-  border-radius: 12px;
+.create-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+/* Table Container */
+.table-container {
+  padding: 0;
   overflow: hidden;
 }
 
-:deep(.el-table__inner-wrapper) {
-  background: transparent !important;
+/* Menu Name Cell */
+.menu-name-cell {
+  display: flex;
+  align-items: center;
 }
 
-:deep(.el-table__header-wrapper) {
-  background: rgba(20, 184, 166, 0.08) !important;
+.menu-name {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
 }
 
-:deep(.el-table th.el-table__cell) {
-  background: rgba(20, 184, 166, 0.08) !important;
-  color: #94a3b8 !important;
-  font-weight: 600 !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.03) !important;
+.code-badge {
+  font-family: 'SF Mono', 'Courier New', monospace;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-accent);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: var(--color-accent-light);
+  border-radius: var(--spacing-xs);
 }
 
-:deep(.el-table td.el-table__cell) {
-  background: transparent !important;
-  color: #e2e8f0 !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.03) !important;
+.path-text,
+.component-text {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+  font-family: 'SF Mono', 'Courier New', monospace;
 }
 
-:deep(.el-table__body tr) {
-  background: transparent !important;
+.icon-text {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
 }
 
-:deep(.el-table__body tr:hover > td.el-table__cell) {
-  background: rgba(20, 184, 166, 0.05) !important;
+.sort-order {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
 }
 
-:deep(.el-table--striped .el-table__body tr.el-table__row--striped td.el-table__cell) {
-  background: rgba(15, 23, 42, 0.3) !important;
+/* Status Badge */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs) var(--spacing-md);
+  border-radius: var(--spacing-sm);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
 }
 
-:deep(.el-table__empty-block) {
-  background: rgba(15, 23, 42, 0.4) !important;
+.status-badge .status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
 }
 
-:deep(.el-table__empty-text) {
-  color: #64748b !important;
+.status-badge.active {
+  color: var(--color-success);
+  background: var(--color-success-light);
 }
 
-/* Dialog dark theme */
-:deep(.el-dialog) {
-  background: rgba(15, 23, 42, 0.95) !important;
-  border: 1px solid rgba(20, 184, 166, 0.15) !important;
-  border-radius: 16px !important;
+.status-badge.active .status-dot {
+  background: var(--color-success);
 }
 
-:deep(.el-dialog__header) {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+.status-badge.inactive {
+  color: var(--color-text-tertiary);
+  background: var(--color-fill-tertiary);
 }
 
-:deep(.el-dialog__title) {
-  color: #f1f5f9 !important;
+.status-badge.inactive .status-dot {
+  background: var(--color-text-tertiary);
 }
 
-:deep(.el-dialog__body) {
-  color: #e2e8f0 !important;
-  padding: 24px !important;
+/* Action Buttons */
+.action-buttons {
+  display: flex;
+  gap: var(--spacing-xs);
 }
 
-/* Form dark theme */
-:deep(.el-form-item__label) {
-  color: #94a3b8 !important;
+.action-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  transition: all var(--duration-fast) var(--ease-out);
 }
 
-:deep(.el-input__wrapper) {
-  background: rgba(30, 41, 59, 0.6) !important;
-  border: 1px solid rgba(51, 65, 85, 0.5) !important;
-  box-shadow: none !important;
+.action-btn:hover {
+  transform: translateY(-1px);
 }
 
-:deep(.el-input__inner) {
-  color: #f1f5f9 !important;
+/* Form Styles */
+.menu-form :deep(.el-form-item__label) {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
 }
 
-:deep(.el-input__wrapper:hover) {
-  border-color: rgba(20, 184, 166, 0.3) !important;
+.type-radio,
+.status-radio {
+  display: flex;
+  gap: var(--spacing-lg);
 }
 
-:deep(.el-input__wrapper.is-focus) {
-  border-color: #14b8a6 !important;
-  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.1) !important;
+.radio-label {
+  padding: var(--spacing-xs) var(--spacing-md);
+  border-radius: var(--spacing-sm);
+  font-size: var(--font-size-body);
 }
 
-:deep(.el-textarea__inner) {
-  background: rgba(30, 41, 59, 0.6) !important;
-  border: 1px solid rgba(51, 65, 85, 0.5) !important;
-  color: #f1f5f9 !important;
-  box-shadow: none !important;
+.radio-label.active {
+  color: var(--color-success);
+  background: var(--color-success-light);
 }
 
-:deep(.el-textarea__inner:hover) {
-  border-color: rgba(20, 184, 166, 0.3) !important;
+.radio-label.inactive {
+  color: var(--color-text-tertiary);
+  background: var(--color-fill-tertiary);
 }
 
-:deep(.el-textarea__inner:focus) {
-  border-color: #14b8a6 !important;
-  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.1) !important;
-}
-
-/* Select dark theme */
-:deep(.el-select) {
+/* Apple Number Input */
+.apple-number {
   width: 100%;
 }
 
-:deep(.el-select__wrapper) {
-  background: rgba(30, 41, 59, 0.6) !important;
-  border: 1px solid rgba(51, 65, 85, 0.5) !important;
-  box-shadow: none !important;
-  color: #f1f5f9 !important;
-}
-
-:deep(.el-select__wrapper:hover) {
-  border-color: rgba(20, 184, 166, 0.3) !important;
-}
-
-:deep(.el-select__wrapper.is-focused) {
-  border-color: #14b8a6 !important;
-  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.1) !important;
-}
-
-:deep(.el-select-dropdown) {
-  background: rgba(15, 23, 42, 0.95) !important;
-  border: 1px solid rgba(20, 184, 166, 0.15) !important;
-}
-
-:deep(.el-select-dropdown__item) {
-  color: #e2e8f0 !important;
-}
-
-:deep(.el-select-dropdown__item:hover) {
-  background: rgba(20, 184, 166, 0.1) !important;
-}
-
-:deep(.el-select-dropdown__item.is-selected) {
-  color: #14b8a6 !important;
-}
-
-/* Input number dark theme */
-:deep(.el-input-number) {
-  width: 100%;
-}
-
-:deep(.el-input-number .el-input__wrapper) {
-  background: rgba(30, 41, 59, 0.6) !important;
-  border: 1px solid rgba(51, 65, 85, 0.5) !important;
+.apple-number :deep(.el-input__wrapper) {
+  background: var(--color-fill-secondary) !important;
+  border: 1px solid var(--color-border) !important;
   box-shadow: none !important;
 }
 
-:deep(.el-input-number__decrease, .el-input-number__increase) {
-  background: rgba(30, 41, 59, 0.6) !important;
-  border-color: rgba(51, 65, 85, 0.5) !important;
-  color: #94a3b8 !important;
+.apple-number :deep(.el-input__inner) {
+  color: var(--color-text) !important;
 }
 
-:deep(.el-input-number__decrease:hover, .el-input-number__increase:hover) {
-  color: #14b8a6 !important;
-}
+/* Responsive */
+@media (max-width: 768px) {
+  .menu-management {
+    padding: var(--spacing-md);
+  }
 
-/* Radio dark theme */
-:deep(.el-radio__inner) {
-  background: rgba(30, 41, 59, 0.6) !important;
-  border-color: rgba(51, 65, 85, 0.5) !important;
-}
+  .page-header {
+    padding: var(--spacing-lg);
+  }
 
-:deep(.el-radio__input.is-checked .el-radio__inner) {
-  background: #14b8a6 !important;
-  border-color: #14b8a6 !important;
-}
-
-:deep(.el-radio__label) {
-  color: #e2e8f0 !important;
-}
-
-/* Tag dark theme */
-:deep(.el-tag) {
-  background: rgba(30, 41, 59, 0.6) !important;
-  border-color: rgba(51, 65, 85, 0.5) !important;
-  color: #94a3b8 !important;
-}
-
-:deep(.el-tag--success) {
-  background: rgba(34, 197, 94, 0.1) !important;
-  border-color: rgba(34, 197, 94, 0.2) !important;
-  color: #22c55e !important;
-}
-
-:deep(.el-tag--danger) {
-  background: rgba(239, 68, 68, 0.1) !important;
-  border-color: rgba(239, 68, 68, 0.2) !important;
-  color: #ef4444 !important;
-}
-
-/* Button link dark theme */
-:deep(.el-button--primary.is-link) {
-  color: #14b8a6 !important;
-}
-
-:deep(.el-button--danger.is-link) {
-  color: #ef4444 !important;
+  .action-buttons {
+    flex-wrap: wrap;
+  }
 }
 </style>

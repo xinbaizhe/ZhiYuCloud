@@ -1,63 +1,137 @@
 <template>
   <div class="role-management">
-    <div class="page-header">
-      <h2>角色管理</h2>
-      <el-button type="primary" @click="handleCreate">新增角色</el-button>
+    <!-- Page Header -->
+    <div class="page-header apple-card">
+      <div class="header-content">
+        <div class="header-left">
+          <h2>角色管理</h2>
+          <p class="header-subtitle">管理系统角色和权限配置</p>
+        </div>
+        <el-button type="primary" class="create-btn" @click="handleCreate">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          新增角色
+        </el-button>
+      </div>
     </div>
 
-    <el-table :data="roleList" v-loading="loading" stripe>
-      <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column prop="roleCode" label="角色代码" />
-      <el-table-column prop="roleName" label="角色名称" />
-      <el-table-column prop="description" label="描述" />
-      <el-table-column prop="status" label="状态" width="100">
-        <template #default="{ row }">
-          <el-tag :type="row.status === 1 ? 'success' : 'danger'">
-            {{ row.status === 1 ? '启用' : '禁用' }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column prop="createTime" label="创建时间" width="180">
-        <template #default="{ row }">
-          {{ formatDate(row.createTime) }}
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" width="200" fixed="right">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
-          <el-button link type="warning" @click="handleAssignPermissions(row)">分配权限</el-button>
-          <el-button link type="danger" @click="handleDelete(row)" :disabled="row.roleCode === 'admin'">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <!-- Roles Table -->
+    <div class="table-container apple-card">
+      <el-table :data="roleList" v-loading="loading" stripe class="roles-table">
+        <el-table-column prop="id" label="ID" width="80" />
+        <el-table-column prop="roleCode" label="角色代码">
+          <template #default="{ row }">
+            <div class="role-code-cell">
+              <span class="code-text">{{ row.roleCode }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column prop="roleName" label="角色名称">
+          <template #default="{ row }">
+            <div class="role-name-cell">
+              <div class="role-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
+              </div>
+              <span class="name-text">{{ row.roleName }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column prop="description" label="描述">
+          <template #default="{ row }">
+            <span class="description-text">{{ row.description || '-' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="status" label="状态" width="100">
+          <template #default="{ row }">
+            <span class="status-badge" :class="row.status === 1 ? 'active' : 'inactive'">
+              <span class="status-dot"></span>
+              {{ row.status === 1 ? '启用' : '禁用' }}
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="createTime" label="创建时间" width="180">
+          <template #default="{ row }">
+            <span class="time-cell">{{ formatDate(row.createTime) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="240" fixed="right">
+          <template #default="{ row }">
+            <div class="action-buttons">
+              <el-button link type="primary" size="small" class="action-btn" @click="handleEdit(row)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+                编辑
+              </el-button>
+              <el-button link type="warning" size="small" class="action-btn" @click="handleAssignPermissions(row)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+                分配权限
+              </el-button>
+              <el-button
+                link
+                type="danger"
+                size="small"
+                class="action-btn"
+                @click="handleDelete(row)"
+                :disabled="row.roleCode === 'admin'"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="14" height="14">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                </svg>
+                删除
+              </el-button>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
 
-    <!-- 角色表单对话框 -->
-    <el-dialog v-model="roleDialogVisible" :title="roleForm.id ? '编辑角色' : '新增角色'" width="500px">
-      <el-form ref="roleFormRef" :model="roleForm" :rules="roleRules" label-width="100px">
+    <!-- Role Form Dialog -->
+    <el-dialog v-model="roleDialogVisible" :title="roleForm.id ? '编辑角色' : '新增角色'" width="500px" class="apple-dialog">
+      <el-form ref="roleFormRef" :model="roleForm" :rules="roleRules" label-position="top" class="role-form">
         <el-form-item label="角色代码" prop="roleCode">
-          <el-input v-model="roleForm.roleCode" :disabled="!!roleForm.id" placeholder="如: editor" />
+          <el-input v-model="roleForm.roleCode" :disabled="!!roleForm.id" placeholder="如: editor" class="apple-input" />
         </el-form-item>
         <el-form-item label="角色名称" prop="roleName">
-          <el-input v-model="roleForm.roleName" placeholder="如: 编辑员" />
+          <el-input v-model="roleForm.roleName" placeholder="如: 编辑员" class="apple-input" />
         </el-form-item>
         <el-form-item label="描述" prop="description">
-          <el-input v-model="roleForm.description" type="textarea" placeholder="请输入描述" />
+          <el-input v-model="roleForm.description" type="textarea" placeholder="请输入描述" class="apple-input" :rows="3" />
         </el-form-item>
         <el-form-item label="状态" prop="status">
-          <el-radio-group v-model="roleForm.status">
-            <el-radio :label="1">启用</el-radio>
-            <el-radio :label="0">禁用</el-radio>
+          <el-radio-group v-model="roleForm.status" class="status-radio">
+            <el-radio :label="1">
+              <span class="radio-label active">启用</span>
+            </el-radio>
+            <el-radio :label="0">
+              <span class="radio-label inactive">禁用</span>
+            </el-radio>
           </el-radio-group>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="roleDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmitRole">确定</el-button>
+        <el-button @click="roleDialogVisible = false" class="cancel-btn">取消</el-button>
+        <el-button type="primary" @click="handleSubmitRole" class="submit-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          确定
+        </el-button>
       </template>
     </el-dialog>
 
-    <!-- 分配权限对话框 -->
-    <el-dialog v-model="permissionDialogVisible" title="分配权限" width="600px">
+    <!-- Assign Permissions Dialog -->
+    <el-dialog v-model="permissionDialogVisible" title="分配权限" width="600px" class="apple-dialog">
       <div class="permission-tree">
         <el-tree
           ref="permissionTreeRef"
@@ -70,8 +144,8 @@
         />
       </div>
       <template #footer>
-        <el-button @click="permissionDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmitPermissions">确定</el-button>
+        <el-button @click="permissionDialogVisible = false" class="cancel-btn">取消</el-button>
+        <el-button type="primary" @click="handleSubmitPermissions" class="submit-btn">确定</el-button>
       </template>
     </el-dialog>
   </div>
@@ -191,7 +265,6 @@ async function handleDelete(row) {
 
 async function handleAssignPermissions(row) {
   currentRoleId.value = row.id
-  // 获取角色详情以加载当前权限
   try {
     const res = await getRoleById(row.id)
     if (res.code === 200 && res.data) {
@@ -225,232 +298,208 @@ onMounted(() => {
 
 <style scoped>
 .role-management {
-  padding: 20px;
-  animation: fadeIn 0.5s ease;
+  padding: var(--spacing-5);
+  animation: fadeIn var(--transition-slow);
+  min-height: calc(100vh - 64px);
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(15px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Page Header */
 .page-header {
+  padding: var(--spacing-6) var(--spacing-7);
+  margin-bottom: var(--spacing-5);
+}
+
+.header-content {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-  padding: 20px 24px;
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 12px;
+  align-items: flex-start;
 }
 
-.page-header h2 {
+.header-left h2 {
+  font-size: var(--font-size-title3);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  margin: 0 0 var(--spacing-1) 0;
+}
+
+.header-subtitle {
+  font-size: var(--font-size-footnote);
+  color: var(--color-text-muted);
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #f1f5f9;
 }
 
-/* Table dark theme */
-:deep(.el-table) {
-  background: rgba(15, 23, 42, 0.4) !important;
-  border-radius: 12px;
+.create-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+/* Table Container */
+.table-container {
+  padding: 0;
   overflow: hidden;
 }
 
-:deep(.el-table__inner-wrapper) {
-  background: transparent !important;
+/* Role Code Cell */
+.role-code-cell {
+  display: flex;
+  align-items: center;
 }
 
-:deep(.el-table__header-wrapper) {
-  background: rgba(20, 184, 166, 0.08) !important;
+.code-text {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-footnote);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-accent);
+  padding: var(--spacing-1) var(--spacing-3);
+  background: var(--color-accent-light);
+  border-radius: var(--radius-medium);
 }
 
-:deep(.el-table th.el-table__cell) {
-  background: rgba(20, 184, 166, 0.08) !important;
-  color: #94a3b8 !important;
-  font-weight: 600 !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.03) !important;
+/* Role Name Cell */
+.role-name-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
 }
 
-:deep(.el-table td.el-table__cell) {
-  background: transparent !important;
-  color: #e2e8f0 !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.03) !important;
+.role-icon {
+  width: 36px;
+  height: 36px;
+  background: var(--color-info-light);
+  border-radius: var(--radius-large);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-info);
 }
 
-:deep(.el-table__body tr) {
-  background: transparent !important;
+.role-icon svg {
+  width: 18px;
+  height: 18px;
 }
 
-:deep(.el-table__body tr:hover > td.el-table__cell) {
-  background: rgba(20, 184, 166, 0.05) !important;
+.name-text {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
 }
 
-:deep(.el-table--striped .el-table__body tr.el-table__row--striped td.el-table__cell) {
-  background: rgba(15, 23, 42, 0.3) !important;
+.description-text {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-footnote);
 }
 
-:deep(.el-table__empty-block) {
-  background: rgba(15, 23, 42, 0.4) !important;
+.time-cell {
+  font-size: var(--font-size-micro);
+  color: var(--color-text-muted);
 }
 
-:deep(.el-table__empty-text) {
-  color: #64748b !important;
+/* Status Badge */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: var(--radius-medium);
+  font-size: var(--font-size-micro);
+  font-weight: var(--font-weight-medium);
 }
 
-/* Dialog dark theme */
-:deep(.el-dialog) {
-  background: rgba(15, 23, 42, 0.95) !important;
-  border: 1px solid rgba(20, 184, 166, 0.15) !important;
-  border-radius: 16px !important;
+.status-badge .status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
 }
 
-:deep(.el-dialog__header) {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+.status-badge.active {
+  color: var(--color-success);
+  background: var(--color-success-light);
 }
 
-:deep(.el-dialog__title) {
-  color: #f1f5f9 !important;
+.status-badge.active .status-dot {
+  background: var(--color-success);
 }
 
-:deep(.el-dialog__body) {
-  color: #e2e8f0 !important;
-  padding: 24px !important;
+.status-badge.inactive {
+  color: var(--color-text-tertiary);
+  background: var(--color-surface);
 }
 
-/* Form dark theme */
-:deep(.el-form-item__label) {
-  color: #94a3b8 !important;
+.status-badge.inactive .status-dot {
+  background: var(--color-text-tertiary);
 }
 
-:deep(.el-input__wrapper) {
-  background: rgba(30, 41, 59, 0.6) !important;
-  border: 1px solid rgba(51, 65, 85, 0.5) !important;
-  box-shadow: none !important;
+/* Action Buttons */
+.action-buttons {
+  display: flex;
+  gap: var(--spacing-1);
 }
 
-:deep(.el-input__inner) {
-  color: #f1f5f9 !important;
+.action-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  transition: all var(--transition-fast);
 }
 
-:deep(.el-input__wrapper:hover) {
-  border-color: rgba(20, 184, 166, 0.3) !important;
+.action-btn:hover {
+  transform: translateY(-1px);
 }
 
-:deep(.el-input__wrapper.is-focus) {
-  border-color: #14b8a6 !important;
-  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.1) !important;
+/* Form Styles */
+.role-form :deep(.el-form-item__label) {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
 }
 
-:deep(.el-textarea__inner) {
-  background: rgba(30, 41, 59, 0.6) !important;
-  border: 1px solid rgba(51, 65, 85, 0.5) !important;
-  color: #f1f5f9 !important;
-  box-shadow: none !important;
+.status-radio {
+  display: flex;
+  gap: var(--spacing-5);
 }
 
-:deep(.el-textarea__inner:hover) {
-  border-color: rgba(20, 184, 166, 0.3) !important;
+.radio-label {
+  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: var(--radius-medium);
+  font-size: var(--font-size-footnote);
 }
 
-:deep(.el-textarea__inner:focus) {
-  border-color: #14b8a6 !important;
-  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.1) !important;
+.radio-label.active {
+  color: var(--color-success);
+  background: var(--color-success-light);
 }
 
-/* Radio dark theme */
-:deep(.el-radio__inner) {
-  background: rgba(30, 41, 59, 0.6) !important;
-  border-color: rgba(51, 65, 85, 0.5) !important;
+.radio-label.inactive {
+  color: var(--color-text-tertiary);
+  background: var(--color-surface);
 }
 
-:deep(.el-radio__input.is-checked .el-radio__inner) {
-  background: #14b8a6 !important;
-  border-color: #14b8a6 !important;
-}
-
-:deep(.el-radio__label) {
-  color: #e2e8f0 !important;
-}
-
-/* Tag dark theme */
-:deep(.el-tag) {
-  background: rgba(30, 41, 59, 0.6) !important;
-  border-color: rgba(51, 65, 85, 0.5) !important;
-  color: #94a3b8 !important;
-}
-
-:deep(.el-tag--success) {
-  background: rgba(34, 197, 94, 0.1) !important;
-  border-color: rgba(34, 197, 94, 0.2) !important;
-  color: #22c55e !important;
-}
-
-:deep(.el-tag--danger) {
-  background: rgba(239, 68, 68, 0.1) !important;
-  border-color: rgba(239, 68, 68, 0.2) !important;
-  color: #ef4444 !important;
-}
-
-/* Button link dark theme */
-:deep(.el-button--primary.is-link) {
-  color: #14b8a6 !important;
-}
-
-:deep(.el-button--warning.is-link) {
-  color: #f97316 !important;
-}
-
-:deep(.el-button--danger.is-link) {
-  color: #ef4444 !important;
-}
-
-/* Permission tree */
+/* Permission Tree */
 .permission-tree {
   max-height: 400px;
   overflow-y: auto;
-  padding: 8px;
-  background: rgba(15, 23, 42, 0.4);
-  border-radius: 8px;
+  padding: var(--spacing-3);
+  background: var(--color-surface);
+  border-radius: var(--radius-large);
+  border: 1px solid var(--color-border-subtle);
 }
 
-:deep(.el-tree) {
-  background: transparent !important;
-  color: #e2e8f0 !important;
-}
+/* Responsive */
+@media (max-width: 768px) {
+  .role-management {
+    padding: var(--spacing-3);
+  }
 
-:deep(.el-tree-node__content) {
-  padding: 8px 12px !important;
-  margin: 2px 0 !important;
-  border-radius: 6px !important;
-  transition: all 0.2s ease !important;
-}
+  .page-header {
+    padding: var(--spacing-4);
+  }
 
-:deep(.el-tree-node__content:hover) {
-  background: rgba(20, 184, 166, 0.1) !important;
-}
-
-:deep(.el-tree-node.is-current > .el-tree-node__content) {
-  background: rgba(20, 184, 166, 0.15) !important;
-}
-
-:deep(.el-checkbox) {
-  margin-right: 8px !important;
-}
-
-:deep(.el-checkbox__inner) {
-  background: rgba(30, 41, 59, 0.6) !important;
-  border-color: rgba(51, 65, 85, 0.5) !important;
-}
-
-:deep(.el-checkbox__input.is-checked .el-checkbox__inner) {
-  background: #14b8a6 !important;
-  border-color: #14b8a6 !important;
-}
-
-:deep(.el-checkbox__label) {
-  color: #e2e8f0 !important;
+  .action-buttons {
+    flex-wrap: wrap;
+  }
 }
 </style>
